@@ -32,13 +32,14 @@ export function createInitialState(seed, phase = PHASE.TITLE) {
       vx: 0,
       vy: 0,
       vz: 0,
-      yaw: 0,
+      yaw: spawn.yaw ?? 0,
       pitch: -0.08,
       gdir: 1,
       onGround: true,
       mode: 'idle',
       charges: RULES.charges,
       flipCooldown: 0,
+      hang: 0,
       stride: 0,
     },
   };
@@ -236,6 +237,7 @@ export function step(state, input) {
       p.charges -= 1;
       p.flipCooldown = PLAYER.flipCooldown;
       p.vy += -p.gdir * 0.5 * PLAYER.flipKick;
+      p.hang = PLAYER.flipHang;
       p.onGround = false;
       ev.push({ type: 'flip', gdir: p.gdir });
       notice = { text: p.gdir < 0 ? 'Gravity up — fall to the sky' : 'Gravity down — fall home', until: state.tick + 90 };
@@ -255,7 +257,7 @@ export function step(state, input) {
     mx /= mag;
     mz /= mag;
   }
-  const accel = p.onGround ? PLAYER.groundAccel : PLAYER.airAccel;
+  const accel = p.onGround ? PLAYER.groundAccel : p.hang > 0 ? PLAYER.airAccel * PLAYER.flipHangSteer : PLAYER.airAccel;
   p.vx += (mx * PLAYER.speed - p.vx) * accel;
   p.vz += (mz * PLAYER.speed - p.vz) * accel;
 
@@ -266,8 +268,10 @@ export function step(state, input) {
     ev.push({ type: 'jump' });
   }
 
-  // gravity
-  p.vy -= p.gdir * PLAYER.gravity * DT;
+  // gravity, with a beat of hang right after a flip: weak pull, so the fall starts slow and there is
+  // time to steer at the other floor. Speed already built up is left alone, only the pull is eased.
+  if (p.hang > 0) p.hang -= 1;
+  p.vy -= p.gdir * PLAYER.gravity * (p.hang > 0 ? PLAYER.flipHangGravity : 1) * DT;
   if (p.vy > PLAYER.maxFall) p.vy = PLAYER.maxFall;
   if (p.vy < -PLAYER.maxFall) p.vy = -PLAYER.maxFall;
 

@@ -2,7 +2,7 @@
 // exact mirror (turned upside down about y = 6.5), with emberglass specks and a driftglass underside.
 // Pure functions over a flat Uint8Array: no meshes, no DOM, no Math.random.
 
-import { WORLD, ISLES, RULES } from './config.js';
+import { WORLD, ISLES, RULES, PLAYER } from './config.js';
 import { EMPTY, LOAM, STONE, MOSS, AMBER, DRIFT, CHALK } from './blocks.js';
 import { fbm2, hash3 } from './random.js';
 
@@ -145,6 +145,39 @@ function lowestSolid(world, x, z) {
   return null;
 }
 
+/**
+ * The heading a run opens on: the direction with the most open view at eye height, level, down and
+ * up, so the player starts looking out over the isle instead of into the side of a terrace that
+ * happens to sit two blocks away.
+ */
+function openHeading(world, spawn) {
+  const eye = { x: spawn.x, y: spawn.y + PLAYER.eye, z: spawn.z };
+  const pitches = [0, -0.35, 0.35];
+  let best = 0;
+  let bestScore = -1;
+  for (let i = 0; i < 16; i++) {
+    const yaw = (i / 16) * Math.PI * 2;
+    let score = 0;
+    for (const pitch of pitches) {
+      const cx = -Math.sin(yaw) * Math.cos(pitch);
+      const cy = Math.sin(pitch);
+      const cz = -Math.cos(yaw) * Math.cos(pitch);
+      for (let d = 0.25; d <= 16; d += 0.25) {
+        const x = Math.floor(eye.x + cx * d);
+        const y = Math.floor(eye.y + cy * d);
+        const z = Math.floor(eye.z + cz * d);
+        if (getBlock(world, x, y, z) !== EMPTY) break;
+        score += 0.25;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = yaw;
+    }
+  }
+  return best;
+}
+
 /** The six shard columns, in the order they are worth collecting: three below, three above. */
 const SHARD_COLUMNS = [
   { x: -6, z: 5, up: false },
@@ -186,7 +219,8 @@ export function createWorld(seed) {
   decorate(world, seed, shapes);
 
   const spawnShape = shapes.get('0,0') ?? { surface: 0 };
-  const spawn = { x: 0.5, y: spawnShape.surface + 1, z: 0.5 };
+  const foot = { x: 0.5, y: spawnShape.surface + 1, z: 0.5 };
+  const spawn = { ...foot, yaw: openHeading(world, foot) };
 
   // Each shard floats a body's height clear of the block it hangs over. It is measured from the block
   // that is really there (a moss tuft or a spire, not the smooth surface it grew from), so a gem is

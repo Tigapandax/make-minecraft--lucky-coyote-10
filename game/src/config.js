@@ -40,6 +40,13 @@ export const PLAYER = {
   /** Frames between gravity flips. */
   flipCooldown: 36,
   flipKick: 2.6,
+  /**
+   * The beat after a flip where the fall barely starts: 14 frames of near-weightless drift, so the
+   * player can pick a landing spot on the other floor instead of being thrown at it.
+   */
+  flipHang: 14,
+  flipHangGravity: 0.2,
+  flipHangSteer: 2.5,
   reach: 6,
   /** A shard is picked up inside this radius of the body's centre. */
   shardReach: 1.7,

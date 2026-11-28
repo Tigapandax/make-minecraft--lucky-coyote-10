@@ -19,6 +19,7 @@ export function createHud() {
   const hotbar = $('hotbar');
   const notice = $('notice');
   const lockHint = $('lock-hint');
+  let pointerHeld = false;
   const endKicker = $('end-kicker');
   const endTitle = $('end-title');
   const endReason = $('end-reason');
@@ -121,11 +122,12 @@ export function createHud() {
       notice.classList.toggle('show', Boolean(text));
     }
 
-    lockHint.classList.toggle('hidden', Boolean(opts.hideLockHint));
+    lockHint.classList.toggle('hidden', Boolean(opts.hideLockHint) || pointerHeld);
   }
 
   function setLockHint(locked) {
-    lockHint.classList.toggle('hidden', locked);
+    pointerHeld = Boolean(locked);
+    lockHint.classList.toggle('hidden', pointerHeld);
   }
 
   return { sync, setLockHint, titleCard, endCard };

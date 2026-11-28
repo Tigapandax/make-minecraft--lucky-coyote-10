@@ -14,6 +14,9 @@ rising.
 island, and keep building there — ceilings are floors, and a stair is a stack of blocks glued over your
 head. Every flip spends a drift charge; every shard you gather gives two back.
 
+The flip holds you for a quarter of a second before the fall commits — weightless, still steerable — so
+you get to pick the patch of ceiling you land on instead of being thrown at it.
+
 ## Run it
 
 ```sh

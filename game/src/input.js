@@ -1,7 +1,8 @@
 // Keyboard and mouse to plain values. The aim lives here (yaw and pitch in radians) and goes into the
 // step as data; the game never reads a DOM event itself.
 
-const SENSITIVITY = 0.0026;
+/** Radians of turn per pixel of mouse travel: a full 1280 px sweep is about 130 degrees. */
+const SENSITIVITY = 0.0018;
 const PITCH_LIMIT = 1.45;
 
 export function createInput(canvas, start) {
