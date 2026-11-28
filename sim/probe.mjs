@@ -1,0 +1,10 @@
+import { createInitialState, step, PHASE } from '../game/src/step.js';
+import { getBlock } from '../game/src/world.js';
+let s = createInitialState(7, PHASE.PLAYING);
+const base = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, jump: false, flip: false, mine: false, build: false, slot: 0 };
+console.log('blocks near spawn:');
+for (let y = 2; y >= -2; y--) console.log('y', y, getBlock(s.world, 0, y, 0));
+let t = step(s, { ...base, jump: true });
+console.log('after 1:', t.player.y, t.player.vy, t.player.onGround, t.player.mode, t.events);
+const t2 = step(t, { ...base, jump: true });
+console.log('after 2:', t2.player.y, t2.player.vy, t2.player.onGround);

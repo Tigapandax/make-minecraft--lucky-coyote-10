@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upfall — the sky has two floors</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="Upfall: a voxel island sandbox where you can flip gravity and fall up to the mirrored island overhead"></canvas>
+
+<div id="hud">
+  <div id="play-panels" class="hidden">
+    <div class="panel panel-shards">
+      <span class="label">Sky shards</span>
+      <div class="pips" id="shard-pips"></div>
+      <span class="count" id="shard-count">0 / 6</span>
+    </div>
+
+    <div class="panel panel-tide">
+      <span class="label">Pale tide</span>
+      <span class="clock" id="tide-clock">2:00</span>
+      <div class="track"><i id="tide-bar"></i></div>
+    </div>
+
+    <div class="panel panel-drift">
+      <span class="label">Drift</span>
+      <div class="pips" id="drift-pips"></div>
+    </div>
+
+    <div class="hotbar" id="hotbar"></div>
+    <div class="crosshair" id="crosshair"></div>
+    <div class="notice" id="notice"></div>
+    <div class="hint">WASD move · mouse look · F flip gravity · LMB mine · RMB build · 1–5 blocks</div>
+    <div class="lock-hint hidden" id="lock-hint">Click to catch the mouse</div>
+  </div>
+
+  <section id="title-card" class="card title-card">
+    <p class="kicker">a voxel sandbox where down is a choice</p>
+    <h1>UPFALL</h1>
+    <p class="tagline">Mine, build and climb across two mirrored isles.<br>Break the one law that matters: <em>gravity is a choice.</em></p>
+    <div class="keys">
+      <span><b>WASD</b> walk</span>
+      <span><b>Space</b> hop</span>
+      <span><b>F</b> flip gravity</span>
+      <span><b>LMB</b> mine</span>
+      <span><b>RMB</b> build</span>
+      <span><b>1–5</b> pick a block</span>
+    </div>
+    <p class="goal">Gather <b>six sky shards</b> — three underfoot, three overhead — before the pale tide rises.</p>
+    <button id="start-button" class="start" type="button">FALL IN</button>
+    <p class="foot">Click to catch the mouse · Esc lets go</p>
+  </section>
+
+  <section id="end-card" class="card end-card hidden">
+    <p class="kicker" id="end-kicker">run complete</p>
+    <h2 id="end-title">THE SKY IS LIT</h2>
+    <p class="tagline" id="end-reason">All six shards, both floors of the world.</p>
+    <dl class="stats" id="end-stats"></dl>
+    <button id="again-button" class="start" type="button">DRIFT AGAIN</button>
+    <p class="foot">or press R</p>
+  </section>
+
+  <div class="vignette"></div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
