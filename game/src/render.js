@@ -234,6 +234,45 @@ export function createRenderer(canvas) {
   hand.position.set(0.47, -0.31, -0.58);
   hand.rotation.set(0.3, 0.7, 0.15);
   camera.add(hand);
+
+  // visible body: hands and feet that read as the player's own, animated with the stride and the
+  // jump so a walk or a hop has something to look at in first person.
+  const skinMat = new THREE.MeshToonMaterial({ color: srgb(0xc9a07a), gradientMap: gradient });
+  const clothMat = new THREE.MeshToonMaterial({ color: srgb(0x4a5568), gradientMap: gradient });
+  const armGeo = new THREE.BoxGeometry(0.07, 0.26, 0.07);
+  const legGeo = new THREE.BoxGeometry(0.08, 0.30, 0.08);
+  const footGeo = new THREE.BoxGeometry(0.11, 0.06, 0.17);
+
+  const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.12), skinMat);
+  leftHand.position.set(-0.47, -0.30, -0.58);
+  leftHand.rotation.set(0.3, -0.7, -0.15);
+  camera.add(leftHand);
+
+  const leftArm = new THREE.Mesh(armGeo, clothMat);
+  leftArm.position.set(-0.30, -0.14, -0.46);
+  camera.add(leftArm);
+  const rightArm = new THREE.Mesh(armGeo, clothMat);
+  rightArm.position.set(0.30, -0.14, -0.46);
+  camera.add(rightArm);
+
+  const leftLeg = new THREE.Mesh(legGeo, clothMat);
+  leftLeg.position.set(-0.15, -0.62, -0.55);
+  camera.add(leftLeg);
+  const rightLeg = new THREE.Mesh(legGeo, clothMat);
+  rightLeg.position.set(0.15, -0.62, -0.55);
+  camera.add(rightLeg);
+
+  const leftFoot = new THREE.Mesh(footGeo, skinMat);
+  leftFoot.position.set(-0.15, -0.79, -0.48);
+  camera.add(leftFoot);
+  const rightFoot = new THREE.Mesh(footGeo, skinMat);
+  rightFoot.position.set(0.15, -0.79, -0.48);
+  camera.add(rightFoot);
+
+  const viewmodel = [hand, leftHand, leftArm, rightArm, leftLeg, rightLeg, leftFoot, rightFoot];
+  // A break or place event is one frame long, so the hand's hit is held for a few frames here:
+  // the swing falls from 1 to 0 and the hand rides it down and back (see the frame loop).
+  let swing = 0;
   scene.add(camera);
 
   function resize() {
@@ -269,7 +308,8 @@ export function createRenderer(canvas) {
       hand.visible = false;
     } else {
       // the held block belongs to the eye camera; a posed (cinematic) camera has no hands
-      hand.visible = playing && !state.pose;
+      const viewmodelOn = playing && !state.pose;
+      for (const m of viewmodel) m.visible = viewmodelOn;
       camera.position.set(p.x, p.y + PLAYER.eye, p.z);
       camera.rotation.set(p.pitch, p.yaw, 0);
       if (state.pose) {
@@ -307,7 +347,39 @@ export function createRenderer(canvas) {
       handMat.userData.hex = kind.hex;
       handMat.color.copy(srgb(kind.hex));
     }
-    hand.position.y = -0.33 + (playing ? Math.sin(p.stride * 2.4) * 0.012 : 0);
+    // the hand strikes: it drops and tips forward for a tenth of a second, like a pick on a brick
+    const struck = (state.events || []).some((e) => e.type === 'break' || e.type === 'place');
+    swing = struck ? 1 : Math.max(0, swing - 0.16);
+    const hit = swing;
+    hand.position.y = -0.33 - hit * 0.12 + (playing ? Math.sin(p.stride * 2.4) * 0.012 : 0);
+    hand.position.z = -0.58 + hit * 0.05;
+    hand.rotation.x = 0.3 + hit * 0.45;
+
+    // animate the visible body with the stride and the jump
+    if (playing && p) {
+      const phase = p.stride * 2.4;
+      const speed = Math.hypot(p.vx ?? 0, p.vz ?? 0);
+      const walking = Boolean(p.onGround) && speed > 0.6;
+      const airborne = !p.onGround;
+      const swing = walking ? Math.sin(phase) : 0;
+      // arms swing opposite to each other
+      leftArm.rotation.x = (walking ? swing * 0.55 : 0) + (airborne ? -1.05 : 0);
+      rightArm.rotation.x = (walking ? -swing * 0.55 : 0) + (airborne ? -1.05 : 0);
+      leftArm.position.y = -0.14 + (walking ? Math.sin(phase) * 0.025 : 0);
+      rightArm.position.y = -0.14 - (walking ? Math.sin(phase) * 0.025 : 0);
+      leftHand.position.y = -0.30 + (walking ? Math.sin(phase) * 0.015 : (airborne ? -0.05 : 0));
+      leftHand.position.z = -0.58 + (airborne ? 0.06 : 0);
+      // legs: opposite phase to the arms, tucked when airborne
+      leftLeg.rotation.x = walking ? -swing * 0.5 : (airborne ? 0.7 : 0);
+      rightLeg.rotation.x = walking ? swing * 0.5 : (airborne ? 0.7 : 0);
+      leftLeg.position.y = -0.62 + (walking ? Math.abs(Math.sin(phase)) * 0.04 : 0);
+      rightLeg.position.y = -0.62 + (walking ? Math.abs(Math.cos(phase)) * 0.04 : 0);
+      // feet follow the legs
+      leftFoot.position.y = -0.79 + (walking ? Math.abs(Math.sin(phase)) * 0.04 : (airborne ? 0.12 : 0));
+      rightFoot.position.y = -0.79 + (walking ? Math.abs(Math.cos(phase)) * 0.04 : (airborne ? 0.12 : 0));
+      leftFoot.position.z = -0.48 + (walking ? swing * 0.06 : (airborne ? -0.12 : 0));
+      rightFoot.position.z = -0.48 - (walking ? swing * 0.06 : (airborne ? -0.12 : 0));
+    }
 
     sky.position.copy(camera.position);
     renderer.render(scene, camera);
